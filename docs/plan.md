@@ -132,9 +132,10 @@ systemd's units, the user's and the system's, by `systemctl` (JSON output):
 name, description, state, enabled or not, and their memory and processor
 summed from its processes, already read. Failed ones first; pressing one
 opens its last log lines under it. The filter also takes a state or a side
-(`failed`, `running`, `user`, `enabled`). Asked every 5 s, only while on show. Actions: start, stop, restart,
-enable and disable. A system unit's action makes
-polkit ask for the password itself, through the desktop's agent (Bioma's).
+(`failed`, `running`, `user`, `enabled`). Asked every 5 s, only while on
+show. Actions: start, stop, restart, enable and disable. A system unit's
+action makes polkit ask for the password itself, through the desktop's agent
+(Bioma's).
 
 ## 7. Closing something
 
