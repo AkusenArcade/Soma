@@ -1,6 +1,6 @@
 # Soma — plan
 
-Status: planned 2026-12-27, with Akusen's choices (§9). Phases 0 to 6 built
+Status: planned 2026-12-27, with Akusen's choices (§9). Phases 0 to 7 built
 the same day; not released, and it needs a Genoma newer than 0.1.56.
 
 ## 1. What it is
