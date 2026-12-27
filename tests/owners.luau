@@ -113,6 +113,10 @@ check("a script given as text", owners.name { name = "zsh", command = { "/bin/zs
 check("a name cut short", owners.name { name = "xwayland-satell", command = { "/usr/bin/xwayland-satellite", ":0" } }, "xwayland-satellite")
 check("a scope's names", table.concat(owners.unit_names("app-niri-org.gimp.GIMP-1234.scope"), " "), "niri-org.gimp.GIMP-1234 niri-org.gimp.GIMP org.gimp.GIMP-1234 org.gimp.GIMP")
 
+local units = owners.units(list)
+check("a service of the machine's", units["system:lactd.service"].memory, 10)
+check("a service of the user's", units["user:app-steam@autostart.service"].memory, 50)
+
 table.insert(out, `{failed} failed`)
 g.file({ path = g.env("SOMA_TEST_OUT") or "/dev/null", watch = false }):write(table.concat(out, "\n") .. "\n")
 return g.window { title = "test", app_id = "test", g.text { text = "x" } }

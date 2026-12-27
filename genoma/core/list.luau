@@ -25,8 +25,11 @@ M.opened = g.signal({} :: { [string]: boolean })
 -- was aimed at.
 M.held = g.signal(false)
 
+-- The list is made anew each time it is asked for: once a reading.
+M.processes = g.computed(function(): { owners.Process } return processes.list end)
+
 M.groups = g.computed(function(): { owners.Group }
-    local list = processes.list
+    local list = M.processes.value
     if #list == 0 then return {} end
     return owners.build {
         processes = list,
@@ -52,6 +55,7 @@ end)
 -- The kind chosen, or all of them while it holds nothing.
 function M.kind(): string
     local kind = config.get("kind")
+    if kind == "service" then return kind end
     return if (M.counts.value[kind] or 0) > 0 then kind else "all"
 end
 

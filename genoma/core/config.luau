@@ -23,7 +23,7 @@ local CHOICES: { [string]: { any } } = {
     interval = { 1, 2, 5 },
     share = { "machine", "core" },
     sort = { "name", "cpu", "memory", "gpu", "disk" },
-    kind = { "all", "app", "game", "background", "system", "kernel" },
+    kind = { "all", "app", "game", "background", "system", "kernel", "service" },
 }
 
 local file = g.file { path = M.path, watch = false }

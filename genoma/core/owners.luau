@@ -93,7 +93,7 @@ function M.unit_names(unit: string): { string }
 end
 
 -- A service by a name a person reads.
-local function unit_label(unit: string): string
+function M.unit_label(unit: string): string
     local s = unescape(unit)
     s = (string.gsub(string.gsub(s, "%.service$", ""), "%.scope$", ""))
     s = (string.gsub(s, "@.*$", ""))
@@ -213,7 +213,7 @@ function M.build(t: { processes: { Process }, windows: { any }, find: (string) -
             end
             if key == nil then
                 key = "unit:" .. unit
-                labels[key :: string] = unit_label(unit)
+                labels[key :: string] = M.unit_label(unit)
             end
         end
         if key == nil then
@@ -290,6 +290,26 @@ function M.build(t: { processes: { Process }, windows: { any }, find: (string) -
 end
 
 function M.is_vital(p: Process): boolean return VITAL[p.name] == true end
+
+-- What the processes of each unit use: "user:x.service" for one of the
+-- user's own systemd, "system:x.service" for the machine's.
+function M.units(list: { Process }): { [string]: { cpu: number, memory: number } }
+    local out = {}
+    for _, p in list do
+        local unit = M.unit(p.cgroup)
+        if unit ~= "" then
+            local key = (if string.find(p.cgroup, "/user@%d+%.service/") then "user:" else "system:") .. unit
+            local u = out[key]
+            if u == nil then
+                u = { cpu = 0, memory = 0 }
+                out[key] = u
+            end
+            u.cpu += p.cpu
+            u.memory += p.memory
+        end
+    end
+    return out
+end
 
 -- What the text filter finds: the application's name, or one of its
 -- processes' name, command or pid.

@@ -8,12 +8,15 @@ local ui = require("ui/controls")
 local config = require("core/config")
 local list = require("core/list")
 local rows = require("ui/rows")
+local sensors = require("ui/sensors")
 
 local M = {}
 
--- "settings", "menu" or "".
+export type Item = { label: string, act: () -> (), danger: boolean? }
+
+-- "settings", "sensors", "menu" or "".
 M.open = g.signal("")
-M.row = g.signal(nil :: list.Row?)
+M.items = g.signal({} :: { Item })
 M.at = g.signal({ x = 0, y = 0 })
 
 -- Grown to size: set a frame after a cell opens, cleared as it closes,
@@ -86,8 +89,6 @@ local function setting(name: string, control: any): any
     }
 end
 
--- `t`: awake(), on_hold(inside), on_change() (an engine setting moved),
--- bottom() (where the cell stands: above the line).
 function M.settings(): (any, any)
     local tall = g.signal(0)
     local the_cell = cell("settings", function() return tall.value end, {
@@ -159,31 +160,9 @@ local function item(label: string, act: () -> (), danger: boolean?): any
     }
 end
 
--- `t`: area() { w, h }, copy(text).
+-- `t`: area() { w, h }.
 function M.menu(t: { [string]: any }): any
     local tall = g.signal(0)
-    local function chosen(): list.Row? return g.untracked(function() return M.row.value end) end
-    local function does(act: (list.Row) -> ()): () -> ()
-        return function()
-            local row = chosen()
-            M.close()
-            if row then act(row) end
-        end
-    end
-    local function paused(): boolean
-        local row = M.row.value
-        if row == nil then return false end
-        local p = row.process or row.group.roots[1]
-        return p ~= nil and p.state == "T"
-    end
-    local function one(): boolean
-        local row = M.row.value
-        return row ~= nil and (row.process ~= nil or #row.group.processes == 1)
-    end
-    local function first(row: list.Row): any return row.process or row.group.roots[1] or row.group.processes[1] end
-    local function when(shown: () -> boolean, node: any): any
-        return g.box { direction = "column", align = "stretch", present = shown, node }
-    end
     return cell("menu", function() return tall.value end, {
         attach = "corner",
         offset_x = function() return math.clamp(M.at.value.x, 8, math.max(8, t.area().w - MENU_W - 8)) end,
@@ -192,27 +171,89 @@ function M.menu(t: { [string]: any }): any
         g.box {
             direction = "column",
             align = "stretch",
-            gap = 2,
             padding = 8,
             on_size = function(_: number, h: number) tall.value = h end,
-            when(function() return not paused() end, item("Pause", does(function(row) list.signal(row, "stop") end))),
-            when(paused, item("Resume", does(function(row) list.signal(row, "continue") end))),
-            when(one, item("Copy the pid", does(function(row) t.copy(tostring(first(row).pid)) end))),
-            item("Copy the command", does(function(row)
-                local p = first(row)
-                t.copy(if #p.command > 0 then table.concat(p.command, " ") else p.name)
-            end)),
-            item("Close", does(function(row) rows.ask(row, "term") end)),
-            item("Force to close", does(function(row) rows.ask(row, "kill") end), true),
+            g.each {
+                direction = "column",
+                align = "stretch",
+                gap = 2,
+                items = function() return M.items.value end,
+                key = function(i: Item) return i.label end,
+                row = function(i: () -> Item): any
+                    local it = g.untracked(i)
+                    return item(it.label, function()
+                        M.close()
+                        g.untracked(i).act()
+                    end, it.danger)
+                end,
+            },
         },
     })
 end
 
-function M.show_menu(row: list.Row, x: number, y: number)
-    if row.group.kind == "kernel" then return end
-    M.row.value = row
+function M.show_menu(items: { Item }, x: number, y: number)
+    M.items.value = items
     M.at.value = { x = x, y = y }
     M.show("menu")
+end
+
+-- What can be done to an application or a process. `copy(text)`.
+function M.row_items(row: list.Row, copy: (string) -> ()): { Item }
+    local first = row.process or row.group.roots[1] or row.group.processes[1]
+    local items: { Item } = {}
+    if first.state == "T" then
+        table.insert(items, { label = "Resume", act = function() list.signal(row, "continue") end })
+    else
+        table.insert(items, { label = "Pause", act = function() list.signal(row, "stop") end })
+    end
+    if row.process ~= nil or #row.group.processes == 1 then
+        table.insert(items, { label = "Copy the pid", act = function() copy(tostring(first.pid)) end })
+    end
+    table.insert(items, { label = "Copy the command", act = function()
+        copy(if #first.command > 0 then table.concat(first.command, " ") else first.name)
+    end })
+    table.insert(items, { label = "Close", act = function() rows.ask(row, "term") end })
+    table.insert(items, { label = "Force to close", act = function() rows.ask(row, "kill") end, danger = true })
+    return items
+end
+
+-- ---- The sensors ------------------------------------------------------------------
+
+local SENSORS_W = 560
+-- `t`: area() { w, h }.
+function M.sensors(t: { [string]: any }): (any, any)
+    local tall = g.signal(0)
+    local function most(): number return math.max(120, t.area().h - look.cell_height - look.margin_edge * 4) end
+    local function full(): number return math.min(tall.value, most()) end
+    local the_cell = cell("sensors", full, {
+        left = look.margin_edge,
+        bottom = look.margin_edge * 2 + look.cell_height,
+        width = SENSORS_W,
+        g.box {
+            width = SENSORS_W,
+            height = full,
+            scroll = "y",
+            clip = true,
+            g.box {
+                width = SENSORS_W,
+                direction = "column",
+                align = "stretch",
+                on_size = function(_: number, h: number) tall.value = h end,
+                sensors.new(SENSORS_W),
+            },
+        },
+    })
+    local button = ui.round {
+        id = "sensors",
+        name = "Sensors",
+        glyph = "sensors",
+        lit = function() return M.open.value == "sensors" end,
+        on_click = function()
+            sensors.start()
+            M.toggle("sensors")
+        end,
+    }
+    return the_cell, button
 end
 
 return M

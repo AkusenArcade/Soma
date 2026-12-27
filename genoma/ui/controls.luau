@@ -273,7 +273,7 @@ function M.action(t: { [string]: any }): any
         present = t.present,
         height = H,
         min_width = H,
-        padding_x = function() return if worded() then 14 else 0 end,
+        padding_x = function() return if worded() then t.pad or 14 else 0 end,
         radius = look.round(H / 2),
         direction = "row",
         align = "center",

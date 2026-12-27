@@ -1,12 +1,14 @@
 --!strict
 -- The vital signs across the top: a name, a figure, the last two minutes as
--- a trace. Pressing one orders the list by it.
+-- a trace. Pressing one orders the list by it and opens what else it has to
+-- say (ui/detail.luau); pressing it again closes that.
 local g = require("@genoma")
 local look = require("ui/look")
 local ui = require("ui/controls")
 local config = require("core/config")
 local format = require("core/format")
 local machine = require("core/machine")
+local detail = require("ui/detail")
 
 local M = {}
 
@@ -41,8 +43,8 @@ local function part(s: machine.Sign, width: () -> number): any
     local function ink(): string return if current() then look.primary_top() else look.text_muted() end
     return g.capsule {
         id = "sign-" .. s.key,
-        role = if sorts then "button" else nil,
-        name = if sorts then "Order by " .. s.label else s.label,
+        role = "button",
+        name = s.label,
         present = function() return s.known.value end,
         width = width,
         height = M.HEIGHT,
@@ -51,14 +53,16 @@ local function part(s: machine.Sign, width: () -> number): any
         align = "stretch",
         justify = "between",
         radius = look.round(look.radius_panel),
-        fill = function() return if over.value and sorts then look.cell() else look.glass() end,
+        fill = function() return if over.value or detail.open.value == s.key then look.cell() else look.glass() end,
         rim_top = function() return if current() then look.primary() else look.rim() end,
         rim_bottom = function() return if current() then look.primary() else look.line() end,
         transition = { fill = "ui_change", rim_top = "ui_change", rim_bottom = "ui_change" },
         on_hover = function(on: boolean) over.value = on end,
         on_press = function() end,
         on_click = function(button: number)
-            if button == 272 and sorts then config.set("sort", s.key) end
+            if button ~= 272 then return end
+            if sorts then config.set("sort", s.key) end
+            detail.toggle(s.key)
         end,
         g.box {
             direction = "row",

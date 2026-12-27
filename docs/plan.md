@@ -1,6 +1,6 @@
 # Soma — plan
 
-Status: planned 2026-12-27, with Akusen's choices (§9). Phases 0 to 4 built
+Status: planned 2026-12-27, with Akusen's choices (§9). Phases 0 to 6 built
 the same day; not released, and it needs a Genoma newer than 0.1.56.
 
 ## 1. What it is
@@ -51,6 +51,7 @@ One page. Above, the vital signs; below, the applications.
   each volume with how full it is, and what is read and written, for the
   disk; each interface for the network. Pressing it again closes it.
   Network sorts nothing: the kernel keeps no count of it per process.
+  A device mounted in many places (btrfs) is one volume.
 - **An application** is a row with its icon, how many processes it has, and
   their sum. Pressing it opens its processes under it, as a tree.
 - **Its menu** (right click or long press): Close, Force to close, Copy the
@@ -129,8 +130,10 @@ Already there: `vitals` (sensors), `apps` (entries and icons), `compositor`
 
 systemd's units, the user's and the system's, by `systemctl` (JSON output):
 name, description, state, enabled or not, and their memory and processor
-from the unit's cgroup. Failed ones first. Actions: start, stop, restart,
-enable and disable; the last lines of its log. A system unit's action makes
+summed from its processes, already read. Failed ones first; pressing one
+opens its last log lines under it. The filter also takes a state or a side
+(`failed`, `running`, `user`, `enabled`). Asked every 5 s, only while on show. Actions: start, stop, restart,
+enable and disable. A system unit's action makes
 polkit ask for the password itself, through the desktop's agent (Bioma's).
 
 ## 7. Closing something
@@ -157,7 +160,8 @@ polkit ask for the password itself, through the desktop's agent (Bioma's).
 8. **Glyph** with Akusen, README, AUR.
 
 Measured 2026-12-27, optimised, window open, 584 processes read every 2 s:
-3.5% of one core (reading 0.75%, interface 2.75%), 56 MB PSS.
+3.5% of one core (reading 0.75%, interface 2.75%), 56 MB PSS; between 3.3 and
+3.8% with a detail, the sensors or the services on show.
 
 Settings (round logo button, bottom right): how often it reads (1, 2, 5 s),
 processor share of one core or of the whole machine.

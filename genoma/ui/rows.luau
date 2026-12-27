@@ -21,46 +21,63 @@ local COLUMNS = {
     { key = "disk", label = "Disk", width = 88 },
 }
 
--- What is asked about: a row and what would be done to it.
-M.asking = g.signal(nil :: { row: list.Row, what: list.What }?)
+-- What is asked, in the row it is about, and what is done on a yes.
+M.asking = g.signal(nil :: { key: string, text: string, yes: string, act: () -> () }?)
 -- The row the keys stand on.
 M.marked = g.signal("")
 M.on_menu = function(_: list.Row, _: number, _: number) end
+-- The rows on show, for the keys: the services' page puts its own.
+M.shown = function(): { any } return list.rows.value end
 
 local function name_of(row: list.Row): string
     return if row.process then owners.name(row.process) else row.group.name
 end
 
-function M.ask(row: list.Row, what: list.What)
-    M.asking.value = { row = row, what = what }
-end
 function M.answer(yes: boolean)
     local a = g.untracked(function() return M.asking.value end)
     M.asking.value = nil
-    if a and yes then list.signal(a.row, a.what) end
+    if a and yes then a.act() end
 end
 
-local function question(a: { row: list.Row, what: list.What }): string
-    local vital = if a.row.process then owners.is_vital(a.row.process) else a.row.group.vital
-    local verb = if a.what == "kill" then "Force " .. name_of(a.row) .. " to close?" else "Close " .. name_of(a.row) .. "?"
-    if vital then return verb .. " It ends the session." end
-    return if a.what == "kill" then verb .. " What is not saved is lost." else verb
+function M.ask(row: list.Row, what: list.What)
+    local vital = if row.process then owners.is_vital(row.process) else row.group.vital
+    local text = if what == "kill" then "Force " .. name_of(row) .. " to close?" else "Close " .. name_of(row) .. "?"
+    if vital then text ..= " It ends the session."
+    elseif what == "kill" then text ..= " What is not saved is lost." end
+    M.asking.value = { key = row.key, text = text, yes = "Close", act = function() list.signal(row, what) end }
+end
+-- The answers, at the end of the row that is asked about.
+function M.answers(asked: () -> boolean): any
+    return g.box {
+        present = asked,
+        direction = "row",
+        align = "center",
+        gap = 8,
+        ui.action { id = "ask-no", label = "Cancel", on_click = function() M.answer(false) end },
+        ui.action {
+            id = "ask-yes",
+            name = "Yes",
+            label = function() return if M.asking.value then M.asking.value.yes else "" end,
+            kind = "filled",
+            on_click = function() M.answer(true) end,
+        },
+    }
 end
 
 function M.index_of(key: string): number
-    for i, row in g.untracked(function() return list.rows.value end) do
+    for i, row in g.untracked(M.shown) do
         if row.key == key then return i end
     end
     return 0
 end
 function M.step(by: number)
-    local rows = g.untracked(function() return list.rows.value end)
+    local rows = g.untracked(M.shown)
     if #rows == 0 then return end
     local at = M.index_of(g.untracked(function() return M.marked.value end))
     M.marked.value = rows[math.clamp(at + by, 1, #rows)].key
 end
-function M.marked_row(): list.Row?
-    return g.untracked(function() return list.rows.value end)[M.index_of(g.untracked(function() return M.marked.value end))]
+function M.marked_row(): any
+    return g.untracked(M.shown)[M.index_of(g.untracked(function() return M.marked.value end))]
 end
 
 local function figure(text: () -> string, width: number, by: string?): any
@@ -96,7 +113,7 @@ local function row_of(width: () -> number): (() -> list.Row, any) -> any
         local function data(): any return item().process or item().group end
         local function asked(): boolean
             local a = M.asking.value
-            return a ~= nil and a.row.key == item().key
+            return a ~= nil and a.key == item().key
         end
         local function opened(): boolean return item().process == nil and list.opened.value[item().key] == true end
         local function inset(): number return if item().process then 44 + math.min(item().depth, 6) * INDENT else 0 end
@@ -204,7 +221,7 @@ local function row_of(width: () -> number): (() -> list.Row, any) -> any
                 g.text {
                     text = function()
                         local a = M.asking.value
-                        return if a and asked() then question(a) else name_of(item())
+                        return if a and asked() then a.text else name_of(item())
                     end,
                     max_width = function() return if asked() then width() - 280 else name_w() - 56 end,
                     ellipsize = "end",
@@ -225,22 +242,15 @@ local function row_of(width: () -> number): (() -> list.Row, any) -> any
                 },
             },
             g.box(figures),
-            g.box {
-                present = asked,
-                direction = "row",
-                align = "center",
-                gap = 8,
-                ui.action { id = "ask-no", label = "Cancel", on_click = function() M.answer(false) end },
-                ui.action { id = "ask-yes", label = "Close", kind = "filled", on_click = function() M.answer(true) end },
-            },
+            M.answers(asked),
         }
     end
 end
 
-local function title(key: string, label: string, width: number?): any
+function M.title(key: string, label: string, width: number?, of: string?): any
     local over = g.signal(false)
     return g.box {
-        id = "by-" .. key,
+        id = (of or "") .. "by-" .. key,
         role = "button",
         name = "Order by " .. label,
         width = width,
@@ -263,10 +273,11 @@ function M.new(width: () -> number, height: () -> number): any
     local function tall(): number return math.max(ROW, height() - HEAD) end
     local scroller = scroll_mark.new { height = tall, x = function() return width() - 3 end }
     local head: { [any]: any } = { direction = "row", align = "center", gap = GAP, padding_x = PAD, width = width, height = HEAD,
-        title("name", "Name"), g.box { width = COUNT_W } }
-    for _, c in COLUMNS do table.insert(head, title(c.key, c.label, c.width)) end
+        M.title("name", "Name"), g.box { width = COUNT_W } }
+    for _, c in COLUMNS do table.insert(head, M.title(c.key, c.label, c.width)) end
     table.insert(head, g.box { width = END_W })
     return g.box {
+        present = function() return list.kind() ~= "service" end,
         direction = "column",
         align = "stretch",
         width = width,
@@ -299,6 +310,6 @@ function M.new(width: () -> number, height: () -> number): any
         },
     }
 end
-M.HEAD = HEAD
+M.HEAD, M.ROW = HEAD, ROW
 
 return M

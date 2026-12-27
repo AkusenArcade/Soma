@@ -15,6 +15,9 @@ local owners = require("core/owners")
 local signs = require("ui/signs")
 local rows = require("ui/rows")
 local cells = require("ui/cells")
+local detail = require("ui/detail")
+local services = require("core/services")
+local services_page = require("ui/services")
 
 local asked = g.env("SOMA_SORT") or ""
 if asked ~= "" then config.set("sort", asked) end
@@ -29,6 +32,7 @@ local CHIPS = 32
 local function chip(kind: { key: string, label: string }): any
     return ui.action {
         id = "kind-" .. kind.key,
+        pad = 10,
         name = kind.label,
         label = function() return kind.label .. " " .. (list.counts.value[kind.key] or 0) end,
         present = function() return kind.key == "all" or (list.counts.value[kind.key] or 0) > 0 end,
@@ -36,8 +40,24 @@ local function chip(kind: { key: string, label: string }): any
         on_click = function() config.set("kind", kind.key) end,
     }
 end
+-- systemd's: another list, asked for only once it is on show (so its chip
+-- has no number).
+local services_chip = ui.action {
+    id = "kind-service",
+    name = "Services",
+    label = "Services",
+    pad = 10,
+    lit = services.on_show,
+    on_click = function()
+        rows.marked.value = ""
+        config.set("kind", "service")
+    end,
+}
+rows.shown = function(): { any } return if services.on_show() then services.rows.value else list.rows.value end
+
 local bar: { [any]: any } = { direction = "row", align = "center", gap = 6, height = CHIPS, width = inner }
 for _, kind in owners.KINDS do table.insert(bar, chip(kind)) end
+table.insert(bar, services_chip)
 
 -- What is typed anywhere goes here.
 local filter = g.capsule {
@@ -61,7 +81,7 @@ local filter = g.capsule {
         color = look.text,
         caret_color = look.primary,
         selection_color = look.chosen,
-        placeholder = "Name, command, pid",
+        placeholder = function() return if services.on_show() then "Name, failed, user" else "Name, command, pid" end,
         focused = true,
         text = function() return list.filter.value end,
         on_change = function(text: string)
@@ -74,6 +94,10 @@ local filter = g.capsule {
                 return
             end
             local row = rows.marked_row()
+            if row and row.service then
+                services_page.press(row.service)
+                return
+            end
             if row and row.group.kind ~= "kernel" then rows.ask(row, "term") end
         end,
     },
@@ -95,12 +119,25 @@ local function say(text: string)
 end
 g.watch(function() return list.failed.value end, function(why: string) if why ~= "" then say(why) end end)
 
-local settings_cell, settings_button = cells.settings()
+local function copy(text: string)
+    clipboard:set_text(text)
+    say("Copied")
+end
 
-local list_top = EDGE * 3 + signs.HEIGHT + CHIPS
+local settings_cell, settings_button = cells.settings()
+local sensors_cell, sensors_button = cells.sensors { area = function() return area.value end }
+
+-- The detail brings its own gap, so nothing is left where it is closed.
+local function list_top(): number return EDGE * 3 + signs.HEIGHT + detail.height() + CHIPS end
+local function list_height(): number return area.value.h - list_top() - EDGE * 2 - look.cell_height end
 rows.on_menu = function(row: list.Row, x: number, y: number)
     local scrolled = g.untracked(function() return rows.scrolled.value end)
-    cells.show_menu(row, EDGE + x, list_top + rows.HEAD + y - scrolled)
+    if row.group.kind == "kernel" then return end
+    cells.show_menu(cells.row_items(row, copy), EDGE + x, g.untracked(list_top) + rows.HEAD + y - scrolled)
+end
+services_page.on_menu = function(s: services.Service, x: number, y: number)
+    local scrolled = g.untracked(function() return services_page.scrolled.value end)
+    cells.show_menu(services_page.items(s, copy), EDGE + x, g.untracked(list_top) + rows.HEAD + y - scrolled)
 end
 
 local function key(name: string, _: string?, mods: any)
@@ -132,9 +169,9 @@ g.ipc("soma", {
 return g.window {
     title = "Soma",
     app_id = "dev.akusen.soma",
-    width = 860,
+    width = 920,
     height = 640,
-    min = { 760, 400 },
+    min = { 860, 460 },
     on_close = function() g.quit() end,
     g.capsule {
         id = "window",
@@ -150,14 +187,16 @@ return g.window {
         catch = true,
         on_key = key,
         on_size = function(w: number, h: number) area.value = { w = w, h = h } end,
-        signs.new(inner),
+        g.box { direction = "column", signs.new(inner), g.box { height = function() return math.min(EDGE, detail.height()) end }, detail.new(inner) },
         g.box(bar),
-        rows.new(inner, function() return area.value.h - list_top - EDGE * 2 - look.cell_height end),
+        rows.new(inner, list_height),
+        services_page.new(inner, list_height),
         g.box {
             direction = "row",
             align = "center",
             justify = "between",
             height = look.cell_height,
+            sensors_button,
             g.text {
                 text = function() return note.value end,
                 padding_x = 10,
@@ -178,12 +217,7 @@ return g.window {
             on_click = function() cells.close() end,
         },
         settings_cell,
-        cells.menu {
-            area = function() return area.value end,
-            copy = function(text: string)
-                clipboard:set_text(text)
-                say("Copied")
-            end,
-        },
+        sensors_cell,
+        cells.menu { area = function() return area.value end },
     },
 }
