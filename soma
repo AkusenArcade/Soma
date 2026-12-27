@@ -1,0 +1,13 @@
+#!/bin/sh
+# Opens Soma: the Genoma app in SOMA_DIR (the package's by default).
+#
+#   soma [cpu|memory|gpu|disk]     the list sorted by that
+#
+# With a window open already, that one is raised.
+# GENOMA names another genoma to run it with.
+dir="${SOMA_DIR:-/usr/share/soma}"
+run="${GENOMA:-genoma}"
+if GENOMA_IPC=soma "$run" ipc soma open "${XDG_ACTIVATION_TOKEN:--}" "$@" >/dev/null 2>&1; then
+    exit 0
+fi
+GENOMA_IPC=soma SOMA_SORT="${1:-}" exec "$run" "$dir"

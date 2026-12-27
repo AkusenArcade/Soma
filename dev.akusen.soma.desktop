@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Soma
+GenericName=System monitor
+Comment=See what the machine is doing and who is doing it, in Bioma's style
+Exec=soma
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=system;monitor;task;manager;process;processes;cpu;memory;ram;gpu;disk;network;sensors;services;kill;
+StartupWMClass=dev.akusen.soma
+StartupNotify=true
