@@ -1,7 +1,7 @@
 # Soma — plan
 
-Status: planned 2026-12-27, with Akusen's choices (§9). Phases 0 to 7 built
-the same day; not released, and it needs a Genoma newer than 0.1.56.
+Status: planned 2026-12-27, with Akusen's choices (§9). All phases built
+the same day, released as 1.0.0; it needs Genoma 0.1.57 or later.
 
 ## 1. What it is
 
@@ -158,7 +158,7 @@ action makes polkit ask for the password itself, through the desktop's agent
 6. **Services**.
 7. **Bioma**: a button in the vitals cell opens Soma, sorted by the domain
    the cell was on, only where Soma is installed; Soma in the suite's lists.
-8. **Glyph** with Akusen, README, AUR.
+8. **Glyph**, README, AUR.
 
 Measured 2026-12-27, optimised, window open, 584 processes read every 2 s:
 3.5% of one core (reading 0.75%, interface 2.75%), 56 MB PSS; between 3.3 and
