@@ -11,7 +11,7 @@ license=('MIT')
 # acted on is not the user's.
 depends=('genoma>=0.1.57' 'systemd' 'polkit' 'coreutils' 'util-linux' 'hicolor-icon-theme')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('a53d92f0b88e7e166f89b19c08946e6ccf40419c1c1b1635af45306c0a32b2be')
 
 package() {
   cd "Soma-$pkgver"
