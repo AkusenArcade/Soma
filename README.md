@@ -13,7 +13,7 @@ one line and not forty; press it to see what is inside.
 On Arch, from the AUR:
 
 ```
-paru -S soma     # or yay
+paru -S soma-monitor     # or yay
 ```
 
 Or for this user, from a clone:

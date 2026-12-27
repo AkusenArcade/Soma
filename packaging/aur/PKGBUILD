@@ -1,5 +1,5 @@
 # Maintainer: Akusen <https://github.com/AkusenArcade>
-pkgname=soma
+pkgname=soma-monitor
 pkgver=1.0.0
 pkgrel=1
 pkgdesc="System monitor for Linux, a Genoma app in Bioma's style: applications, services, sensors"
