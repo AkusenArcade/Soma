@@ -178,7 +178,9 @@ eBPF); history longer than the window's life; changing priority.
    the password), systemd's services, room on the disks, and filtering by
    kind.
 4. **Bioma's vitals cell** stays as it is and gains a button that opens Soma.
+5. **Glyph** (2026-12-27): the soma of a neuron, its nucleus and its branches,
+   on an indigo tile, between Filloma's blue and Stigma's violet.
 
 ## 10. Open
 
-- The glyph and the tile's colour (phase 8).
+Nothing.
