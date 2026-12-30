@@ -26,7 +26,7 @@ soma [cpu|memory|gpu|disk]     # the list sorted by that; with a window open, th
 In Bioma, the vitals cell has a button that opens it on what the cell was
 sorted by.
 
-Needs `genoma` 0.1.57 or later and systemd; `polkit` to act on what is not
+Needs `genoma` 0.1.65 or later and systemd; `polkit` to act on what is not
 yours.
 
 ## What it shows
