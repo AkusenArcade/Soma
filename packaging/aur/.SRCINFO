@@ -5,7 +5,7 @@ pkgbase = soma-monitor
 	url = https://github.com/AkusenArcade/Soma
 	arch = any
 	license = MIT
-	depends = genoma>=0.1.57
+	depends = genoma>=0.1.65
 	depends = systemd
 	depends = polkit
 	depends = coreutils

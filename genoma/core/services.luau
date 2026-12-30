@@ -41,7 +41,7 @@ local function ask(command: { string }, done: ({ any }) -> ())
         command = command,
         on_line = function(line: string) table.insert(lines, line) end,
         on_exit = function()
-            local ok, parsed = pcall(g.parse_json, table.concat(lines, "\n"))
+            local ok, parsed = pcall(g.json.decode, table.concat(lines, "\n"))
             done(if ok and type(parsed) == "table" then parsed else {})
         end,
     }

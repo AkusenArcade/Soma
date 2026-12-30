@@ -9,7 +9,7 @@ license=('MIT')
 # genoma draws the window and reads the processes (@genoma/processes); systemd
 # has the services and their log; polkit asks for the password when what is
 # acted on is not the user's.
-depends=('genoma>=0.1.57' 'systemd' 'polkit' 'coreutils' 'util-linux' 'hicolor-icon-theme')
+depends=('genoma>=0.1.65' 'systemd' 'polkit' 'coreutils' 'util-linux' 'hicolor-icon-theme')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('a53d92f0b88e7e166f89b19c08946e6ccf40419c1c1b1635af45306c0a32b2be')
 
